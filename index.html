@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rozgaar Voice Enquiry Agent</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <img class="logo" src="docs/logo.svg" alt="Rozgaar logo" width="46" height="46">
+      <div>
+        <h1>Rozgaar Voice Enquiry Agent</h1>
+        <p>Hindi / Hinglish spoken enquiry, converted into a callback-ready lead.</p>
+      </div>
+    </div>
+    <div class="config">
+      <div class="field">
+        <label for="bizInput">Consultancy name</label>
+        <input id="bizInput" type="text" placeholder="Optional">
+      </div>
+      <div class="field">
+        <label for="langSelect">Listening language</label>
+        <select id="langSelect">
+          <option value="hi-IN" selected>Hindi (hi-IN)</option>
+          <option value="en-IN">English (en-IN)</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card call-card">
+      <div class="call-head">
+        <div class="agent">
+          <img class="avatar" id="avatar" src="docs/logo.svg" alt="" width="44" height="44">
+          <div>
+            <div class="agent-name">Enquiry Agent</div>
+            <div class="agent-state"><span class="dot" id="stateDot"></span><span id="stateText">Ready</span></div>
+          </div>
+        </div>
+        <label class="toggle">
+          <input type="checkbox" id="autoListen" checked>
+          <span>Auto-listen after agent speaks</span>
+        </label>
+      </div>
+
+      <div class="status" id="status">Press Start call. The agent will greet you in Hindi, then listen for your answer.</div>
+
+      <ol class="steps" id="steps"></ol>
+
+      <div class="controls">
+        <button id="startBtn" class="btn primary">Start call</button>
+        <button id="micBtn" class="btn mic" disabled>Speak</button>
+        <button id="resetBtn" class="btn ghost">Reset</button>
+      </div>
+
+      <div class="type-row">
+        <input id="typeInput" type="text" placeholder="No mic? Type the caller's answer and press Enter" autocomplete="off">
+        <button id="sendBtn" class="btn">Send</button>
+      </div>
+
+      <details class="samples">
+        <summary>Demo answers (for testing without speaking)</summary>
+        <div class="sample-row">
+          <button data-sample="Mera naam Ramesh Kumar hai">Name</button>
+          <button data-sample="salary kitna milega, visa pakka hai kya?">Ask salary — guardrail</button>
+          <button data-sample="nau aath saat chhe paanch chaar teen do ek shunya">Phone in words</button>
+          <button data-sample="Dubai jana hai">Country</button>
+          <button data-sample="welder ka kaam hai">Job</button>
+          <button data-sample="paanch saal ka experience hai">Experience</button>
+          <button data-sample="haan passport bana hua hai">Passport</button>
+          <button data-sample="shaam ko 7 baje">Callback</button>
+          <button data-sample="haan sahi hai">Confirm</button>
+        </div>
+      </details>
+
+      <div id="transcript" class="transcript" aria-live="polite"></div>
+    </section>
+
+    <aside class="card lead-card">
+      <div class="lead-head">
+        <h2>Lead card</h2>
+        <span id="completeness" class="pill">0% complete</span>
+      </div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <dl id="leadFields"></dl>
+      <div id="flags" class="flags"></div>
+      <div class="lead-actions">
+        <button id="copyBtn" class="btn primary">Copy WhatsApp summary</button>
+        <button id="downloadBtn" class="btn">Download JSON</button>
+      </div>
+
+      <h3>Saved leads</h3>
+      <ul id="savedLeads" class="saved"></ul>
+
+      <div class="guardrail-note">
+        <strong>Guardrail.</strong> This agent never promises a job, visa, salary, fee or timeline.
+        Those questions are recorded word-for-word and routed to a human callback.
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    Voice: browser speech recognition and synthesis. Conversation and validation: a deterministic
+    state machine in <code>logic.js</code> — no API key, no phone number required.
+  </footer>
+</div>
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

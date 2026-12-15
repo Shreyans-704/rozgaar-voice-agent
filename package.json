@@ -1,0 +1,5 @@
+{
+  "name": "rozgaar-voice-enquiry-agent",
+  "private": true,
+  "scripts": { "test": "node --test test/logic.test.js", "start": "python3 -m http.server 8000" }
+}
