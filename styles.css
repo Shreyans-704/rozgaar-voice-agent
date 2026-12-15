@@ -78,3 +78,11 @@ dd.empty{color:#c3ced7;font-weight:400}
 .guardrail-note{margin-top:18px;background:#f7fafc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;color:var(--muted)}
 footer{margin-top:18px;color:var(--faint);font-size:12.5px;line-height:1.6}
 code{background:#edf1f5;border-radius:5px;padding:1px 5px;font-size:12px}
+
+.mic-icon-btn{width:52px;height:52px;border-radius:50%;border:1.5px solid var(--accent);background:var(--accent-soft);color:var(--accent-dark);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s;flex:none}
+.mic-icon-btn:hover:not(:disabled){background:#d7ede9}
+.mic-icon-btn:disabled{opacity:.45;cursor:not-allowed}
+.mic-icon-btn.listening{background:#d92d20;border-color:#d92d20;color:#fff;box-shadow:0 0 0 6px #fde8e8}
+.mic-icon-btn.muted{background:#fde8e8;border-color:#d92d20;color:#b3261e}
+.mic-label{font-size:13px;font-weight:600;color:var(--muted);align-self:center}
+.controls{align-items:center}

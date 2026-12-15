@@ -22,6 +22,34 @@
     if (avatar) avatar.className = 'avatar' + (mode === 'speaking' ? ' speaking' : mode === 'rec' ? ' listening' : '');
   }
 
+  function renderMic() {
+    var btn = $('micBtn'); if (!btn) return;
+    var on = $('micOnIcon'), off = $('micOffIcon'), label = $('micLabel');
+    if (on) on.style.display = micMuted ? 'none' : '';
+    if (off) off.style.display = micMuted ? '' : 'none';
+    btn.classList.toggle('muted', micMuted);
+    btn.classList.toggle('listening', listening && !micMuted);
+    btn.setAttribute('aria-pressed', micMuted ? 'true' : 'false');
+    btn.setAttribute('aria-label', micMuted ? 'Microphone muted. Click to unmute.' : 'Microphone on. Click to mute.');
+    btn.title = micMuted ? 'Unmute microphone' : 'Mute microphone';
+    if (label) label.textContent = micMuted ? 'Mic muted' : (listening ? 'Listening…' : 'Mic on');
+  }
+
+  function setMuted(muted) {
+    micMuted = muted;
+    if (muted) {
+      if (recognition && listening) recognition.stop();
+      listening = false;
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setState('Muted', '');
+      setStatus('Mic muted. The agent will not listen or speak. Click the mic icon to unmute, or type your answer.');
+    } else {
+      setState('Ready', session ? 'live' : '');
+      setStatus(session ? 'Mic on. Listening for your answer…' : 'Mic on. Press Start call.');
+    }
+    renderMic();
+  }
+
   var STEP_LABELS = [['name','Name'],['phone','Phone'],['country','Country'],['job','Job'],
     ['experience','Experience'],['passport','Passport'],['callback','Callback'],['confirm','Confirm']];
   function renderSteps() {
@@ -141,7 +169,7 @@
     if (!session || session.step === 'done' || listening || micMuted) return;
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
     setTimeout(function () {
-      if (session && session.step !== 'done' && !listening) $('micBtn').click();
+      if (session && session.step !== 'done' && !listening && !micMuted) startListening();
     }, 350);
   }
 
@@ -164,7 +192,7 @@
     } else {
       setStatus(out.guardrail
         ? 'Guardrail triggered: sensitive question noted for a human. Continue the call.'
-        : 'Listening for the next answer… press Speak or type.');
+        : 'Listening for the next answer… click the mic icon or type.');
     }
   }
 
@@ -173,7 +201,7 @@
     transcriptEl.innerHTML = '';
     renderLead();
     $('micBtn').disabled = false;
-    setStatus('Call started. The agent is speaking — then press Speak and answer.');
+    setStatus('Call started. The agent is speaking — then answer when the mic opens.');
     agentSays(L.promptFor(session));
   }
 
@@ -198,8 +226,7 @@
     };
     rec.onerror = function (event) {
       listening = false;
-      $('micBtn').classList.remove('listening');
-      $('micBtn').textContent = 'Speak';
+      renderMic();
       if (event.error === 'not-allowed') {
         var box = $('autoListen');
         if (box) box.checked = false; // never auto-retry a denied mic
@@ -209,17 +236,16 @@
         var box2 = $('autoListen');
         if (box2) box2.checked = false;
         setState('Ready', session ? 'live' : '');
-        setStatus('Speech recognition could not reach the network, so auto-listen is off. Check your connection and press Speak, or type your answer.');
+        setStatus('Speech recognition could not reach the network, so auto-listen is off. Check your connection and click the mic icon, or type your answer.');
       } else if (event.error === 'no-speech') {
-        setStatus('No speech heard. Press Speak and try again, closer to the mic.');
+        setStatus('No speech heard. Click the mic icon and try again, closer to the mic.');
       } else {
         setStatus('Speech recognition error: ' + event.error + '. You can type instead.');
       }
     };
     rec.onend = function () {
       listening = false;
-      $('micBtn').classList.remove('listening');
-      $('micBtn').textContent = 'Speak';
+      renderMic();
     };
     return rec;
   }
@@ -234,25 +260,30 @@
     setState('Ready', '');
     setStatus('Press Start call. The agent will greet you in Hindi, then listen for your answer.');
   });
-  $('micBtn').addEventListener('click', function () {
-    if (micMuted) {
-      setStatus('Mic is muted. Press Unmute mic to speak, or type your answer.');
-      return;
-    }
+  function startListening() {
+    if (micMuted || listening) return;
     if (!session) startCall();
     if (!recognition) recognition = setupRecognition();
     if (!recognition) return;
-    if (listening) { recognition.stop(); return; }
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     recognition.lang = $('langSelect').value;
     try {
       recognition.start();
       listening = true;
-      $('micBtn').classList.add('listening');
-      $('micBtn').textContent = 'Stop listening';
-      setStatus('Listening… speak now.'); setState('Listening', 'rec');
+      renderMic();
+      setStatus('Listening… speak now.');
+      setState('Listening', 'rec');
     } catch (e) {
-      setStatus('Could not start the mic. Wait a second and press Speak again.');
+      setStatus('Could not start the mic. Wait a second and click the mic icon again.');
+    }
+  }
+
+  $('micBtn').addEventListener('click', function () {
+    if (micMuted) {
+      setMuted(false);
+      if (session && session.step !== 'done') startListening();
+    } else {
+      setMuted(true);
     }
   });
   $('sendBtn').addEventListener('click', function () {
@@ -288,26 +319,7 @@
     URL.revokeObjectURL(a.href);
   });
 
-  $('muteBtn').addEventListener('click', function () {
-    micMuted = !micMuted;
-    var btn = $('muteBtn');
-    btn.textContent = micMuted ? 'Unmute mic' : 'Mute mic';
-    btn.setAttribute('aria-pressed', micMuted ? 'true' : 'false');
-    btn.classList.toggle('mic', micMuted);
-    btn.classList.toggle('listening', micMuted);
-    if (micMuted) {
-      if (recognition && listening) recognition.stop();
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      setState('Muted', '');
-      setStatus('Mic muted. The agent will not listen or speak. Press Unmute mic to continue, or type your answer.');
-    } else {
-      setState(session ? 'Ready' : 'Ready', session ? 'live' : '');
-      setStatus(session
-        ? 'Mic unmuted. Press Speak and answer.'
-        : 'Mic unmuted. Press Start call.');
-    }
-  });
-
+  renderMic();
   renderLead();
   renderSaved();
 })();
