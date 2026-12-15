@@ -7,8 +7,6 @@
 **Live demo:** https://rozgaar-voice-agent.vercel.app/
 Open it in Chrome, press **Start call**, and speak. No sign-up, no API key, no phone number.
 
-![Rozgaar Voice Enquiry Agent — completed call with lead card](docs/screenshot.png)
-
 ---
 
 ## The problem
@@ -91,9 +89,10 @@ rozgaar-voice-agent/
 ├── app.js                  # voice layer (STT/TTS) and rendering
 ├── test/
 │   └── logic.test.js       # node --test suite for logic.js
-├── docs/
-│   └── screenshot.png      # completed-call screenshot
-└── SUBMISSION_NOTE_DRAFT.md
+├── favicon.svg
+└── docs/
+    ├── logo.svg            # logo (used in header, avatar, README)
+    └── logo.png            # logo, raster version
 ```
 
 ## Design decisions

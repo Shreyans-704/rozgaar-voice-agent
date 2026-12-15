@@ -11,6 +11,7 @@
   var micMuted = false;
   var wantListening = false; // true while a call is live and mic should stay open
   var liveBubble = null;
+  var networkRetries = 0;
 
   var $ = function (id) { return document.getElementById(id); };
   var statusEl = $('status'), transcriptEl = $('transcript');
@@ -259,7 +260,7 @@
     };
     rec.onerror = function (event) {
       listening = false;
-      if (event.error === 'not-allowed' || event.error === 'network' || event.error === 'service-not-allowed') wantListening = false;
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') wantListening = false;
       renderMic();
       if (event.error === 'not-allowed') {
         var box = $('autoListen');
@@ -267,10 +268,21 @@
         setState('Ready', session ? 'live' : '');
         setStatus('Microphone is blocked, so auto-listen is off. Allow mic access in the browser, or type / use demo answers below.');
       } else if (event.error === 'network') {
-        var box2 = $('autoListen');
-        if (box2) box2.checked = false;
-        setState('Ready', session ? 'live' : '');
-        setStatus('Speech recognition could not reach the network, so auto-listen is off. Check your connection and click the mic icon, or type your answer.');
+        // Chrome's speech service is unreachable. Retry once in en-IN
+        // (hi-IN sometimes fails where en-IN works), then stop cleanly.
+        if (networkRetries < 1 && $('langSelect').value === 'hi-IN') {
+          networkRetries++;
+          $('langSelect').value = 'en-IN';
+          wantListening = true;
+          setStatus('Hindi speech service unreachable, retrying in English (India)… speak again.');
+          setTimeout(function () { if (!micMuted) startListening(); }, 600);
+        } else {
+          wantListening = false;
+          var box2 = $('autoListen');
+          if (box2) box2.checked = false;
+          setState('Ready', session ? 'live' : '');
+          setStatus('Chrome speech service is unreachable on this network/browser. Use Google Chrome with VPN off, or switch to mobile hotspot, then click the mic icon. Typing works meanwhile.');
+        }
       } else if (event.error === 'no-speech') {
         setStatus('No speech heard. Click the mic icon and try again, closer to the mic.');
       } else {
