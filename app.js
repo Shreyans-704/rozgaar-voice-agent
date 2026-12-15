@@ -8,6 +8,7 @@
   var session = null;
   var recognition = null;
   var listening = false;
+  var micMuted = false;
 
   var $ = function (id) { return document.getElementById(id); };
   var statusEl = $('status'), transcriptEl = $('transcript');
@@ -51,7 +52,8 @@
   }
 
   function speak(text) {
-    if (!('speechSynthesis' in window)) return;
+    if (micMuted) { setState('Muted', ''); return; }
+    if (!('speechSynthesis' in window)) { maybeAutoListen(); return; }
     window.speechSynthesis.cancel();
     var u = new SpeechSynthesisUtterance(text);
     u.lang = 'hi-IN';
@@ -136,7 +138,7 @@
   function maybeAutoListen() {
     var box = $('autoListen');
     if (!box || !box.checked) return;
-    if (!session || session.step === 'done' || listening) return;
+    if (!session || session.step === 'done' || listening || micMuted) return;
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
     setTimeout(function () {
       if (session && session.step !== 'done' && !listening) $('micBtn').click();
@@ -203,6 +205,11 @@
         if (box) box.checked = false; // never auto-retry a denied mic
         setState('Ready', session ? 'live' : '');
         setStatus('Microphone is blocked, so auto-listen is off. Allow mic access in the browser, or type / use demo answers below.');
+      } else if (event.error === 'network') {
+        var box2 = $('autoListen');
+        if (box2) box2.checked = false;
+        setState('Ready', session ? 'live' : '');
+        setStatus('Speech recognition could not reach the network, so auto-listen is off. Check your connection and press Speak, or type your answer.');
       } else if (event.error === 'no-speech') {
         setStatus('No speech heard. Press Speak and try again, closer to the mic.');
       } else {
@@ -228,6 +235,10 @@
     setStatus('Press Start call. The agent will greet you in Hindi, then listen for your answer.');
   });
   $('micBtn').addEventListener('click', function () {
+    if (micMuted) {
+      setStatus('Mic is muted. Press Unmute mic to speak, or type your answer.');
+      return;
+    }
     if (!session) startCall();
     if (!recognition) recognition = setupRecognition();
     if (!recognition) return;
@@ -275,6 +286,26 @@
     a.download = 'rozgaar-lead-' + (session.lead.phone || 'unknown') + '.json';
     a.click();
     URL.revokeObjectURL(a.href);
+  });
+
+  $('muteBtn').addEventListener('click', function () {
+    micMuted = !micMuted;
+    var btn = $('muteBtn');
+    btn.textContent = micMuted ? 'Unmute mic' : 'Mute mic';
+    btn.setAttribute('aria-pressed', micMuted ? 'true' : 'false');
+    btn.classList.toggle('mic', micMuted);
+    btn.classList.toggle('listening', micMuted);
+    if (micMuted) {
+      if (recognition && listening) recognition.stop();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      setState('Muted', '');
+      setStatus('Mic muted. The agent will not listen or speak. Press Unmute mic to continue, or type your answer.');
+    } else {
+      setState(session ? 'Ready' : 'Ready', session ? 'live' : '');
+      setStatus(session
+        ? 'Mic unmuted. Press Speak and answer.'
+        : 'Mic unmuted. Press Start call.');
+    }
   });
 
   renderLead();
