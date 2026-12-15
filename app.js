@@ -9,6 +9,8 @@
   var recognition = null;
   var listening = false;
   var micMuted = false;
+  var wantListening = false; // true while a call is live and mic should stay open
+  var liveBubble = null;
 
   var $ = function (id) { return document.getElementById(id); };
   var statusEl = $('status'), transcriptEl = $('transcript');
@@ -38,6 +40,8 @@
   function setMuted(muted) {
     micMuted = muted;
     if (muted) {
+      wantListening = false;
+      clearLiveBubble();
       if (recognition && listening) recognition.stop();
       listening = false;
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -173,6 +177,25 @@
     }, 350);
   }
 
+  function showLiveBubble(text) {
+    if (!liveBubble) {
+      liveBubble = document.createElement('div');
+      liveBubble.className = 'msg caller live';
+      var label = document.createElement('span');
+      label.className = 'who';
+      label.textContent = 'Caller (hearing…)';
+      liveBubble.appendChild(label);
+      liveBubble.appendChild(document.createElement('span'));
+      transcriptEl.appendChild(liveBubble);
+    }
+    liveBubble.lastChild.textContent = text;
+    transcriptEl.scrollTop = transcriptEl.scrollHeight;
+  }
+  function clearLiveBubble() {
+    if (liveBubble && liveBubble.parentNode) liveBubble.parentNode.removeChild(liveBubble);
+    liveBubble = null;
+  }
+
   function agentSays(text) {
     addMsg('agent', text);
     speak(text);
@@ -185,6 +208,9 @@
     renderLead();
     agentSays(out.reply);
     if (out.done) {
+      wantListening = false;
+      clearLiveBubble();
+      if (recognition && listening) recognition.stop();
       saveLead();
       setState('Call complete', '');
       setStatus('Call complete. Lead saved below — copy the WhatsApp summary or download the JSON.');
@@ -214,6 +240,7 @@
     }
     var rec = new SR();
     rec.interimResults = true;
+    rec.continuous = true;
     rec.maxAlternatives = 1;
     rec.onresult = function (event) {
       var finalText = '', interim = '';
@@ -221,11 +248,18 @@
         if (event.results[i].isFinal) finalText += event.results[i][0].transcript;
         else interim += event.results[i][0].transcript;
       }
-      if (interim) setStatus('Hearing: ' + interim);
-      if (finalText.trim()) callerSays(finalText.trim());
+      if (interim.trim()) {
+        showLiveBubble(interim.trim());
+        setStatus('Hearing: ' + interim.trim());
+      }
+      if (finalText.trim()) {
+        clearLiveBubble();
+        callerSays(finalText.trim());
+      }
     };
     rec.onerror = function (event) {
       listening = false;
+      if (event.error === 'not-allowed' || event.error === 'network' || event.error === 'service-not-allowed') wantListening = false;
       renderMic();
       if (event.error === 'not-allowed') {
         var box = $('autoListen');
@@ -246,6 +280,13 @@
     rec.onend = function () {
       listening = false;
       renderMic();
+      // Chrome ends recognition after pauses; reopen it while the call is
+      // live and the mic is not muted, so speech keeps landing in chat.
+      if (wantListening && !micMuted && session && session.step !== 'done') {
+        setTimeout(function () {
+          if (wantListening && !micMuted && !listening) startListening();
+        }, 350);
+      }
     };
     return rec;
   }
@@ -253,6 +294,9 @@
   $('startBtn').addEventListener('click', startCall);
   $('resetBtn').addEventListener('click', function () {
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    wantListening = false;
+    clearLiveBubble();
+    if (recognition && listening) recognition.stop();
     session = null;
     transcriptEl.innerHTML = '';
     renderLead();
@@ -261,7 +305,9 @@
     setStatus('Press Start call. The agent will greet you in Hindi, then listen for your answer.');
   });
   function startListening() {
-    if (micMuted || listening) return;
+    if (micMuted) return;
+    wantListening = true;
+    if (listening) return;
     if (!session) startCall();
     if (!recognition) recognition = setupRecognition();
     if (!recognition) return;

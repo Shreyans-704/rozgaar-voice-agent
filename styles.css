@@ -86,3 +86,5 @@ code{background:#edf1f5;border-radius:5px;padding:1px 5px;font-size:12px}
 .mic-icon-btn.muted{background:#fde8e8;border-color:#d92d20;color:#b3261e}
 .mic-label{font-size:13px;font-weight:600;color:var(--muted);align-self:center}
 .controls{align-items:center}
+
+.msg.caller.live{opacity:.75;border:1px dashed var(--accent)}
