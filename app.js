@@ -188,7 +188,7 @@
       saveLead();
       setState('Call complete', '');
       setStatus('Call complete. Lead saved below — copy the WhatsApp summary or download the JSON.');
-      $('micBtn').disabled = true;
+      $('micBtn').disabled = false; // mic toggle always clickable
     } else {
       setStatus(out.guardrail
         ? 'Guardrail triggered: sensitive question noted for a human. Continue the call.'
@@ -209,7 +209,7 @@
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
       setStatus('Speech recognition is not available in this browser. Use Chrome, or type answers below.');
-      $('micBtn').disabled = true;
+      $('micBtn').disabled = false; // mic toggle always clickable
       return null;
     }
     var rec = new SR();
@@ -256,7 +256,7 @@
     session = null;
     transcriptEl.innerHTML = '';
     renderLead();
-    $('micBtn').disabled = true;
+    $('micBtn').disabled = false; // mic toggle always clickable
     setState('Ready', '');
     setStatus('Press Start call. The agent will greet you in Hindi, then listen for your answer.');
   });
